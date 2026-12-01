@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="hub.css">
 <link rel="stylesheet" href="app-gym.css?v=21">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="coach.css?v=1">
 </head>
 <body>
 <script>window.AETHER_SOLO="gym";</script>
@@ -27,7 +28,8 @@
 <script src="hub.js"></script>
 <script src="theme.js"></script>
 <script src="app-gym.js?v=21"></script>
-<script>AETHER.start();if(window.AETHER_ACCOUNT)AETHER_ACCOUNT.mount();
+<script src="coach.js?v=1"></script>
+<script>AETHER.start();if(window.AETHER_ACCOUNT)AETHER_ACCOUNT.mount();if(window.AETHER_COACH)AETHER_COACH.mount();
 if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
 </body>
 </html>
