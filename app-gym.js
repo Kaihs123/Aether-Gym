@@ -384,6 +384,36 @@ function exListAll(partKey){
   });
   return out;
 }
+/* ---------- PB + progressive overload target ---------- */
+const REP_LO=8,REP_HI=12;
+function topSet(bw,sets){let t=null;sets.forEach(s=>{if(!s||s.L)return;if(!t||better(bw,s,t))t=s});return t}
+function aimFrom(bw,s){
+  const inc=unit==="lb"?5/KG2LB:2.5,rd=n=>Math.round(n*1000)/1000;
+  if(bw===1&&!s.w)return {w:0,r:s.r+1};
+  if(s.r>=REP_HI)return {w:bw===2?Math.max(0,rd(s.w-inc)):rd(s.w+inc),r:REP_LO};
+  return {w:s.w,r:s.r+1};
+}
+function aimHit(bw,s,a){
+  if(!s||s.L)return false;
+  const eq=Math.abs(s.w-a.w)<0.01;
+  if(bw===2)return s.w<a.w-0.01||(eq&&s.r>=a.r);
+  return s.w>a.w+0.01||(eq&&s.r>=a.r);
+}
+const fs=(bw,s)=>(bw&&!s.w)?s.r+" reps":fw(s.w)+unit+" × "+s.r;
+function overloadStrip(ex,d,I,prev,sets){
+  const bw=ex.bw===2?2:(ex.bw?1:0),b=I.best[ex.id];
+  if(!b||b.set.L)return "";
+  let h='<div class="ov">';
+  h+='<span class="ovc pbc"><small>PB</small><b>'+esc(fs(bw,b.set))+'</b><i>'+(b.date===todayS()?"today":dShort(b.date))+'</i></span>';
+  const ref=prev&&topSet(bw,prev.e.sets);
+  if(ref){
+    const a=aimFrom(bw,ref),hit=!!topSet(bw,sets.filter(x=>aimHit(bw,x,a)));
+    h+='<button type="button" class="ovc aimc'+(hit?" hit":"")+'" data-aim="'+ex.id+'|'+r1(dw(a.w))+'|'+a.r+'" aria-label="Aim for '+esc(fs(bw,a))+'. Tap to fill in."><small>'+(hit?"AIM HIT ✓":"AIM TODAY")+'</small><b>'+esc(fs(bw,a))+'</b></button>';
+  }
+  const np={w:b.set.w,r:b.set.r+1};
+  h+='<span class="ovc newc"><small>NEW PB</small><b>'+esc(fs(bw,np))+'</b></span>';
+  return h+'</div>';
+}
 function suggest(ex,date){
   const list=idx().by[ex.id]||[];
   const sv=s=>({w:s.w,r:s.r,L:s.L||null,R:s.R||null});
@@ -1466,6 +1496,7 @@ function exCard(ex,d,I){
   const ps=i=>{const s=prev&&prev.e.sets[i];if(!s)return "–";return s.L?csx(s,ex.bw):((ex.bw&&!s.w)?s.r+" reps":fw(s.w)+unit+" × "+s.r)};
   const c=ASSIGN.plan,m=c&&c.lib.find(q=>q.ex===ex.n),wl=ex.bw===2?"ASSIST":ex.bw?"+"+unit.toUpperCase():unit.toUpperCase();
   let h='<div class="xc"><div class="xh"><span class="xi">'+(m?'<img src="'+m.img+'" alt="">':esc(ex.n.charAt(0)))+'</span><b>'+esc(ex.n)+'</b><button type="button" class="xm ex-h" data-open="'+ex.id+'" aria-expanded="'+open+'" aria-label="Options for '+esc(ex.n)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div>';
+  h+=overloadStrip(ex,d,I,prev,sets);
   h+='<div class="sg sgh"><span>SET</span><span>PREVIOUS</span><span>'+wl+'</span><span>REPS</span><span>✓</span></div>';
   sets.forEach((s,i)=>{
     const ek=d+"|"+ex.id+"|"+i,pbk=!!I.pb[ek],bwz=ex.bw&&!s.w;
@@ -1988,6 +2019,10 @@ sheet.addEventListener("click",e=>{
     if(!isFinite(w)||w<0||w>2000||(!bw&&w<=0)){say("e:"+p[1],bw?"Enter an added weight of 0 or more.":"Enter a weight above 0.",true);renderAll();return}
     if(!isFinite(r)||r<1||r>1000){say("e:"+p[1],"Enter at least 1 rep.",true);renderAll();return}
     editSet(p[0],p[1],+p[2],toKg(w),r);S.ed=null;say(p[1],"Set "+(+p[2]+1)+" updated.",false);renderAll();return;
+  }
+  if(t.hasAttribute("data-aim")){
+    const p=a("data-aim").split("|");
+    S.entry[p[0]]={w:p[1],r:p[2]};renderAll();return;
   }
   if(t.hasAttribute("data-log")){
     const id=a("data-log"),ex=exAny(id);if(!ex)return;
